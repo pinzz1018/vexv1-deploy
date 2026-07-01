@@ -1,707 +1,799 @@
 <!DOCTYPE html>
 <html lang="id">
 <head>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>GitHub Pages Deploy</title>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Vexora Kraftly — AI Prompt Gallery</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;600;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
 <style>
-  @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap');
-  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
-  :root {
-    --bg: #0d1117; --surface: #161b22; --surface2: #21262d; --border: #30363d;
-    --accent: #58a6ff; --accent2: #79c0ff; --text: #e6edf3; --muted: #8b949e;
-    --success: #3fb950; --error: #f85149; --radius: 12px;
-    --sidebar-w: 220px;
+  :root{
+    --bg:#0E0E12;
+    --card:#17171D;
+    --card-hover:#1D1D26;
+    --border:#26262F;
+    --text:#F4F2F7;
+    --muted:#8B8896;
+    --violet:#8B5CF6;
+    --pink:#EC4899;
+    --grad: linear-gradient(135deg, var(--violet), var(--pink));
   }
-  body { font-family: 'Inter', sans-serif; background: var(--bg); color: var(--text); min-height: 100vh; display: flex; flex-direction: column; align-items: center; padding: 40px 16px 60px; transition: padding-left 0.3s; }
+  *{box-sizing:border-box;}
+  html,body{margin:0;padding:0;}
+  body{
+    background:var(--bg);
+    color:var(--text);
+    font-family:'Inter',sans-serif;
+    min-height:100vh;
+  }
+  h1,h2,h3,.display{
+    font-family:'Space Grotesk',sans-serif;
+  }
+  a{color:inherit;text-decoration:none;}
+  button{font-family:inherit;cursor:pointer;border:none;}
 
-  /* ── HAMBURGER ── */
-  .hamburger { position: fixed; top: 16px; left: 16px; z-index: 200; background: var(--surface2); border: 1px solid var(--border); border-radius: 8px; width: 38px; height: 38px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 5px; cursor: pointer; transition: background 0.2s; }
-  .hamburger:hover { background: var(--border); }
-  .hamburger span { display: block; width: 18px; height: 2px; background: var(--text); border-radius: 2px; transition: all 0.3s; }
-  .hamburger.open span:nth-child(1) { transform: translateY(7px) rotate(45deg); }
-  .hamburger.open span:nth-child(2) { opacity: 0; }
-  .hamburger.open span:nth-child(3) { transform: translateY(-7px) rotate(-45deg); }
+  /* Header */
+  header{
+    display:flex;
+    align-items:center;
+    justify-content:space-between;
+    padding:20px 32px;
+    border-bottom:1px solid var(--border);
+    position:sticky;
+    top:0;
+    background:rgba(14,14,18,0.85);
+    backdrop-filter:blur(10px);
+    z-index:50;
+  }
+  .logo{
+    font-size:20px;
+    font-weight:700;
+    letter-spacing:-0.02em;
+  }
+  .logo span{
+    background:var(--grad);
+    -webkit-background-clip:text;
+    background-clip:text;
+    color:transparent;
+  }
+  .header-actions{display:flex;align-items:center;gap:12px;}
+  .btn{
+    padding:10px 18px;
+    border-radius:10px;
+    font-size:14px;
+    font-weight:600;
+    transition:transform .15s ease, opacity .15s ease;
+  }
+  .btn:hover{transform:translateY(-1px);}
+  .btn:active{transform:translateY(0);}
+  .btn-primary{
+    background:var(--grad);
+    color:#fff;
+  }
+  .btn-ghost{
+    background:var(--card);
+    color:var(--text);
+    border:1px solid var(--border);
+  }
+  .btn-ghost:hover{background:var(--card-hover);}
+  .user-pill{
+    display:flex;align-items:center;gap:8px;
+    padding:6px 14px 6px 6px;
+    background:var(--card);
+    border:1px solid var(--border);
+    border-radius:999px;
+    font-size:13px;
+    color:var(--muted);
+  }
+  .user-pill img{width:26px;height:26px;border-radius:50%;}
 
-  /* ── SIDEBAR ── */
-  .sidebar { position: fixed; top: 0; left: -var(--sidebar-w); left: -240px; width: var(--sidebar-w); height: 100vh; background: var(--surface); border-right: 1px solid var(--border); z-index: 150; display: flex; flex-direction: column; padding: 70px 12px 24px; gap: 4px; transition: left 0.3s cubic-bezier(.4,0,.2,1); }
-  .sidebar.open { left: 0; }
-  .sidebar-title { font-size: 10px; font-weight: 700; color: var(--muted); text-transform: uppercase; letter-spacing: 0.1em; padding: 0 8px 8px; }
-  .nav-item { display: flex; align-items: center; gap: 10px; padding: 10px 12px; border-radius: 8px; cursor: pointer; font-size: 14px; font-weight: 500; color: var(--muted); transition: all 0.15s; border: none; background: none; width: 100%; text-align: left; }
-  .nav-item:hover { background: var(--surface2); color: var(--text); }
-  .nav-item.active { background: rgba(88,166,255,0.12); color: var(--accent2); }
-  .nav-item .nav-icon { font-size: 16px; width: 20px; text-align: center; }
-  .sidebar-sep { border: none; border-top: 1px solid var(--border); margin: 8px 0; }
+  /* Hero */
+  .hero{
+    padding:64px 32px 40px;
+    text-align:center;
+    max-width:720px;
+    margin:0 auto;
+  }
+  .hero .eyebrow{
+    font-size:13px;
+    color:var(--pink);
+    font-weight:600;
+    letter-spacing:0.08em;
+    text-transform:uppercase;
+    margin-bottom:14px;
+  }
+  .hero h1{
+    font-size:42px;
+    line-height:1.15;
+    font-weight:700;
+    letter-spacing:-0.02em;
+    margin:0 0 14px;
+  }
+  .hero p{
+    color:var(--muted);
+    font-size:16px;
+    line-height:1.6;
+    margin:0;
+  }
 
-  /* ── OVERLAY ── */
-  .overlay { position: fixed; inset: 0; background: rgba(0,0,0,0.5); z-index: 100; opacity: 0; pointer-events: none; transition: opacity 0.3s; }
-  .overlay.show { opacity: 1; pointer-events: all; }
+  /* Gallery */
+  .gallery-wrap{max-width:1240px;margin:0 auto;padding:8px 32px 80px;}
+  .gallery{
+    display:grid;
+    grid-template-columns:repeat(auto-fill, minmax(240px,1fr));
+    gap:20px;
+  }
+  .card{
+    position:relative;
+    border-radius:16px;
+    overflow:hidden;
+    background:var(--card);
+    border:1px solid var(--border);
+    aspect-ratio:1/1;
+    cursor:pointer;
+    transition:border-color .2s ease, transform .2s ease;
+  }
+  .card:hover{
+    transform:translateY(-3px);
+    border-color:transparent;
+  }
+  .card::before{
+    content:'';
+    position:absolute;inset:0;
+    border-radius:16px;
+    padding:1.5px;
+    background:var(--grad);
+    opacity:0;
+    transition:opacity .2s ease;
+    -webkit-mask:linear-gradient(#fff 0 0) content-box, linear-gradient(#fff 0 0);
+    -webkit-mask-composite:xor;
+    mask-composite:exclude;
+    pointer-events:none;
+  }
+  .card:hover::before{opacity:1;}
+  .card img{
+    width:100%;height:100%;object-fit:cover;display:block;
+  }
+  .card .overlay{
+    position:absolute;inset:0;
+    background:linear-gradient(180deg, transparent 55%, rgba(0,0,0,0.85) 100%);
+    display:flex;
+    align-items:flex-end;
+    padding:14px;
+    opacity:0;
+    transition:opacity .2s ease;
+  }
+  .card:hover .overlay{opacity:1;}
+  .card .copy-btn{
+    background:rgba(255,255,255,0.12);
+    backdrop-filter:blur(6px);
+    color:#fff;
+    padding:8px 14px;
+    border-radius:8px;
+    font-size:13px;
+    font-weight:600;
+    border:1px solid rgba(255,255,255,0.2);
+  }
+  .card .copy-btn:hover{background:rgba(255,255,255,0.22);}
 
-  /* ── HEADER ── */
-  header { text-align: center; margin-bottom: 40px; margin-top: 8px; }
-  .logo { display: inline-flex; align-items: center; gap: 10px; margin-bottom: 16px; }
-  .logo-icon { width: 40px; height: 40px; background: linear-gradient(135deg, #238636, #2ea043); border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 22px; }
-  .logo-text { font-size: 22px; font-weight: 700; background: linear-gradient(135deg, var(--accent), var(--accent2)); -webkit-background-clip: text; -webkit-text-fill-color: transparent; }
-  header p { color: var(--muted); font-size: 14px; }
+  .empty-state{
+    text-align:center;
+    padding:80px 20px;
+    color:var(--muted);
+  }
+  .empty-state h3{color:var(--text);margin-bottom:8px;}
 
-  /* ── CARD ── */
-  .card { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); padding: 28px; width: 100%; max-width: 520px; display: flex; flex-direction: column; gap: 22px; }
+  /* Modal */
+  .modal-backdrop{
+    position:fixed;inset:0;
+    background:rgba(8,8,10,0.8);
+    backdrop-filter:blur(4px);
+    display:none;
+    align-items:center;justify-content:center;
+    z-index:200;
+    padding:20px;
+  }
+  .modal-backdrop.open{display:flex;}
+  .modal{
+    background:var(--card);
+    border:1px solid var(--border);
+    border-radius:20px;
+    max-width:480px;
+    width:100%;
+    max-height:90vh;
+    overflow-y:auto;
+    position:relative;
+  }
+  .modal-close{
+    position:absolute;
+    top:16px;left:16px;
+    width:36px;height:36px;
+    border-radius:50%;
+    background:rgba(0,0,0,0.5);
+    color:#fff;
+    font-size:18px;
+    display:flex;align-items:center;justify-content:center;
+    z-index:10;
+  }
+  .modal-close:hover{background:rgba(0,0,0,0.7);}
+  .modal img{
+    width:100%;
+    display:block;
+    border-radius:20px 20px 0 0;
+  }
+  .modal-body{padding:20px;}
+  .modal-body .prompt-text{
+    background:var(--bg);
+    border:1px solid var(--border);
+    border-radius:12px;
+    padding:14px;
+    font-size:14px;
+    line-height:1.6;
+    color:var(--text);
+    margin-bottom:16px;
+    white-space:pre-wrap;
+  }
+  .modal-body .btn{width:100%;text-align:center;}
 
-  /* ── TAB HEADER ── */
-  .tab-header { display: flex; gap: 4px; background: var(--surface2); border-radius: 10px; padding: 4px; }
-  .tab-btn { flex: 1; padding: 9px 12px; border: none; border-radius: 7px; background: none; color: var(--muted); font-family: 'Inter', sans-serif; font-size: 13px; font-weight: 600; cursor: pointer; transition: all 0.2s; display: flex; align-items: center; justify-content: center; gap: 6px; }
-  .tab-btn.active { background: var(--surface); color: var(--text); box-shadow: 0 1px 4px rgba(0,0,0,0.4); }
-  .tab-btn:hover:not(.active) { color: var(--text); }
+  /* Toast */
+  .toast{
+    position:fixed;
+    bottom:28px;left:50%;
+    transform:translate(-50%,20px);
+    background:var(--text);
+    color:var(--bg);
+    padding:12px 22px;
+    border-radius:10px;
+    font-size:14px;
+    font-weight:600;
+    opacity:0;
+    transition:opacity .25s ease, transform .25s ease;
+    z-index:300;
+    pointer-events:none;
+  }
+  .toast.show{opacity:1;transform:translate(-50%,0);}
 
-  /* ── PANEL ── */
-  .panel { display: none; flex-direction: column; gap: 22px; }
-  .panel.active { display: flex; }
+  /* Admin */
+  .admin-wrap{
+    max-width:640px;
+    margin:0 auto;
+    padding:48px 24px 100px;
+  }
+  .admin-wrap h2{font-size:26px;margin-bottom:6px;}
+  .admin-wrap .sub{color:var(--muted);font-size:14px;margin-bottom:32px;}
+  .field{margin-bottom:24px;}
+  .field label{
+    display:block;
+    font-size:13px;
+    font-weight:600;
+    color:var(--muted);
+    margin-bottom:8px;
+  }
+  .field input[type=password],
+  .field input[type=text],
+  .field textarea{
+    width:100%;
+    background:var(--card);
+    border:1px solid var(--border);
+    border-radius:10px;
+    padding:12px 14px;
+    color:var(--text);
+    font-size:14px;
+    font-family:inherit;
+  }
+  .field textarea{resize:vertical;min-height:110px;line-height:1.5;}
+  .field input:focus,.field textarea:focus{outline:none;border-color:var(--violet);}
+  .field .hint{font-size:12px;color:var(--muted);margin-top:6px;}
 
-  /* ── FIELDS ── */
-  .field { display: flex; flex-direction: column; gap: 8px; }
-  label { font-size: 13px; font-weight: 600; color: var(--muted); text-transform: uppercase; letter-spacing: 0.06em; }
-  input[type="text"], input[type="password"] { background: var(--surface2); border: 1px solid var(--border); border-radius: 8px; color: var(--text); font-family: 'JetBrains Mono', monospace; font-size: 13px; padding: 12px 14px; outline: none; transition: border-color 0.2s; width: 100%; }
-  input[type="text"]:focus, input[type="password"]:focus { border-color: var(--accent); }
-  .token-wrap { position: relative; }
-  .token-wrap input { padding-right: 44px; }
-  .toggle-eye { position: absolute; right: 12px; top: 50%; transform: translateY(-50%); background: none; border: none; color: var(--muted); cursor: pointer; font-size: 16px; padding: 4px; }
+  .upload-zone{
+    border:1.5px dashed var(--border);
+    border-radius:14px;
+    padding:28px;
+    text-align:center;
+    background:var(--card);
+    cursor:pointer;
+    transition:border-color .15s ease;
+  }
+  .upload-zone:hover{border-color:var(--violet);}
+  .upload-zone .icon{font-size:28px;margin-bottom:8px;}
+  .upload-zone p{margin:0;color:var(--muted);font-size:14px;}
+  .preview-img{
+    width:100%;
+    max-height:320px;
+    object-fit:contain;
+    border-radius:12px;
+    margin-top:14px;
+    background:#000;
+  }
 
-  /* ── REPO LOADER ── */
-  .repo-load-row { display: flex; gap: 8px; }
-  .repo-load-row input { flex: 1; }
-  .btn-load { background: var(--surface2); border: 1px solid var(--border); border-radius: 8px; color: var(--accent2); font-family: 'Inter', sans-serif; font-size: 13px; font-weight: 600; padding: 0 16px; cursor: pointer; white-space: nowrap; transition: background 0.2s, border-color 0.2s; }
-  .btn-load:hover:not(:disabled) { background: var(--border); border-color: var(--accent); }
-  .btn-load:disabled { opacity: 0.5; cursor: not-allowed; }
+  .btn-block{width:100%;text-align:center;margin-top:10px;}
+  .btn-block:disabled{opacity:0.5;cursor:not-allowed;transform:none;}
 
-  /* ── REPO LIST ── */
-  .repo-list-wrap { display: flex; flex-direction: column; gap: 6px; }
-  .repo-list-label { font-size: 13px; font-weight: 600; color: var(--muted); text-transform: uppercase; letter-spacing: 0.06em; }
-  .repo-list { display: flex; flex-direction: column; gap: 6px; max-height: 220px; overflow-y: auto; padding-right: 2px; }
-  .repo-list::-webkit-scrollbar { width: 4px; }
-  .repo-list::-webkit-scrollbar-track { background: transparent; }
-  .repo-list::-webkit-scrollbar-thumb { background: var(--border); border-radius: 4px; }
-  .repo-item { display: flex; align-items: center; gap: 10px; background: var(--surface2); border: 1px solid var(--border); border-radius: 8px; padding: 10px 12px; cursor: pointer; transition: all 0.15s; }
-  .repo-item:hover { border-color: var(--accent); background: rgba(88,166,255,0.05); }
-  .repo-item.selected { border-color: var(--accent); background: rgba(88,166,255,0.1); }
-  .repo-item-name { font-family: 'JetBrains Mono', monospace; font-size: 13px; color: var(--text); flex: 1; }
-  .repo-item-url { font-size: 11px; color: var(--muted); }
-  .repo-check { width: 16px; height: 16px; border: 2px solid var(--border); border-radius: 50%; display: flex; align-items: center; justify-content: center; flex-shrink: 0; font-size: 10px; transition: all 0.15s; }
-  .repo-item.selected .repo-check { border-color: var(--accent); background: var(--accent); color: #fff; }
-  .repo-empty { font-size: 13px; color: var(--muted); padding: 16px; text-align: center; background: var(--surface2); border-radius: 8px; border: 1px dashed var(--border); }
-  .repo-loading { display: flex; align-items: center; gap: 10px; font-size: 13px; color: var(--muted); padding: 14px; background: var(--surface2); border-radius: 8px; }
+  .divider{height:1px;background:var(--border);margin:28px 0;}
 
-  /* ── UPLOAD ── */
-  .upload-area { border: 2px dashed var(--border); border-radius: 10px; padding: 32px 20px; text-align: center; cursor: pointer; transition: all 0.2s; position: relative; }
-  .upload-area:hover, .upload-area.dragover { border-color: var(--accent); background: rgba(88,166,255,0.05); }
-  .upload-area input[type="file"] { position: absolute; inset: 0; opacity: 0; cursor: pointer; width: 100%; height: 100%; }
-  .upload-icon { font-size: 32px; margin-bottom: 10px; }
-  .upload-label { font-size: 14px; font-weight: 500; color: var(--text); margin-bottom: 4px; }
-  .upload-hint { font-size: 12px; color: var(--muted); }
-  .file-selected { display: flex; align-items: center; gap: 10px; background: rgba(88,166,255,0.1); border: 1px solid rgba(88,166,255,0.3); border-radius: 8px; padding: 12px 14px; font-size: 13px; }
-  .file-selected .fname { font-family: 'JetBrains Mono', monospace; color: var(--accent2); flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-  .file-clear { background: none; border: none; color: var(--muted); cursor: pointer; font-size: 16px; padding: 0; line-height: 1; }
+  .access-denied{
+    text-align:center;
+    padding:100px 20px;
+    color:var(--muted);
+  }
 
-  /* ── BUTTONS ── */
-  .btn-deploy { background: #238636; border: 1px solid #2ea043; border-radius: 10px; color: #fff; font-family: 'Inter', sans-serif; font-size: 15px; font-weight: 700; padding: 15px; cursor: pointer; width: 100%; transition: background 0.2s, transform 0.1s; display: flex; align-items: center; justify-content: center; gap: 8px; }
-  .btn-deploy:hover:not(:disabled) { background: #2ea043; }
-  .btn-deploy:active:not(:disabled) { transform: scale(0.98); }
-  .btn-deploy:disabled { opacity: 0.5; cursor: not-allowed; }
-  .btn-update { background: #1f4e8c; border: 1px solid var(--accent); border-radius: 10px; color: #fff; font-family: 'Inter', sans-serif; font-size: 15px; font-weight: 700; padding: 15px; cursor: pointer; width: 100%; transition: background 0.2s, transform 0.1s; display: flex; align-items: center; justify-content: center; gap: 8px; }
-  .btn-update:hover:not(:disabled) { background: #2461ad; }
-  .btn-update:active:not(:disabled) { transform: scale(0.98); }
-  .btn-update:disabled { opacity: 0.5; cursor: not-allowed; }
+  .spinner{
+    display:inline-block;
+    width:16px;height:16px;
+    border:2px solid rgba(255,255,255,0.3);
+    border-top-color:#fff;
+    border-radius:50%;
+    animation:spin .7s linear infinite;
+    vertical-align:middle;
+    margin-right:8px;
+  }
+  @keyframes spin{to{transform:rotate(360deg);}}
 
-  /* ── STATUS ── */
-  .status { border-radius: 10px; padding: 16px; font-size: 13px; display: none; }
-  .status.loading { display: flex; align-items: center; gap: 12px; background: var(--surface2); border: 1px solid var(--border); color: var(--muted); }
-  .status.success { display: block; background: rgba(63,185,80,0.1); border: 1px solid rgba(63,185,80,0.3); color: var(--success); }
-  .status.error { display: block; background: rgba(248,81,73,0.1); border: 1px solid rgba(248,81,73,0.3); color: var(--error); }
-  .status.success .url-result { margin-top: 10px; font-family: 'JetBrains Mono', monospace; font-size: 12px; }
-  .status.success a { color: var(--accent2); word-break: break-all; }
-  .url-actions { display: flex; align-items: center; gap: 8px; margin-top: 10px; flex-wrap: wrap; }
-  .btn-copy { background: var(--surface2); border: 1px solid var(--border); border-radius: 6px; color: var(--accent2); font-size: 11px; font-family: 'Inter', sans-serif; font-weight: 600; padding: 5px 10px; cursor: pointer; transition: all 0.15s; }
-  .btn-copy:hover { border-color: var(--accent); }
-  .btn-open { background: rgba(88,166,255,0.15); border: 1px solid rgba(88,166,255,0.4); border-radius: 6px; color: var(--accent2); font-size: 11px; font-family: 'Inter', sans-serif; font-weight: 600; padding: 5px 10px; cursor: pointer; text-decoration: none; transition: all 0.15s; display: inline-flex; align-items: center; gap: 4px; }
-  .btn-open:hover { background: rgba(88,166,255,0.25); }
-  .spinner { width: 18px; height: 18px; border: 2px solid var(--border); border-top-color: var(--accent); border-radius: 50%; animation: spin 0.7s linear infinite; flex-shrink: 0; }
-  @keyframes spin { to { transform: rotate(360deg); } }
+  .status-msg{font-size:13px;margin-top:10px;color:var(--muted);}
+  .status-msg.error{color:#F87171;}
+  .status-msg.success{color:#34D399;}
 
-  /* ── MISC ── */
-  .hint { font-size: 12px; color: var(--muted); line-height: 1.6; }
-  .hint a { color: var(--accent2); text-decoration: none; }
-  .hint a:hover { text-decoration: underline; }
-  hr { border: none; border-top: 1px solid var(--border); }
-  .info-box { font-size: 12px; color: var(--muted); background: var(--surface2); border: 1px solid var(--border); border-radius: 8px; padding: 10px 14px; line-height: 1.7; }
-  .info-box span { color: var(--accent2); font-weight: 600; }
-  .badge { display: inline-block; background: rgba(88,166,255,0.15); border: 1px solid rgba(88,166,255,0.3); color: var(--accent2); font-size: 10px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.05em; padding: 2px 7px; border-radius: 20px; margin-left: 6px; vertical-align: middle; }
+  footer{
+    text-align:center;
+    padding:28px;
+    color:var(--muted);
+    font-size:13px;
+    border-top:1px solid var(--border);
+  }
 
-  /* ── HISTORY PANEL ── */
-  .history-empty { text-align: center; padding: 40px 20px; color: var(--muted); font-size: 13px; }
-  .history-empty .history-empty-icon { font-size: 36px; margin-bottom: 12px; }
-  .history-list { display: flex; flex-direction: column; gap: 10px; }
-  .history-item { background: var(--surface2); border: 1px solid var(--border); border-radius: 10px; padding: 14px 16px; display: flex; flex-direction: column; gap: 6px; transition: border-color 0.15s; }
-  .history-item:hover { border-color: var(--accent); }
-  .history-item-header { display: flex; align-items: center; gap: 8px; }
-  .history-type-badge { font-size: 10px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.06em; padding: 2px 8px; border-radius: 20px; flex-shrink: 0; }
-  .history-type-badge.deploy { background: rgba(46,160,67,0.2); color: #3fb950; border: 1px solid rgba(46,160,67,0.3); }
-  .history-type-badge.update { background: rgba(88,166,255,0.15); color: var(--accent2); border: 1px solid rgba(88,166,255,0.3); }
-  .history-repo { font-family: 'JetBrains Mono', monospace; font-size: 13px; color: var(--text); font-weight: 600; flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-  .history-time { font-size: 11px; color: var(--muted); flex-shrink: 0; }
-  .history-url { font-family: 'JetBrains Mono', monospace; font-size: 11px; color: var(--accent2); text-decoration: none; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; display: block; }
-  .history-url:hover { text-decoration: underline; }
-  .history-file { font-size: 11px; color: var(--muted); }
-  .history-actions { display: flex; gap: 6px; margin-top: 2px; }
-  .btn-history-copy { background: none; border: 1px solid var(--border); border-radius: 5px; color: var(--muted); font-size: 10px; font-family: 'Inter', sans-serif; font-weight: 600; padding: 3px 8px; cursor: pointer; transition: all 0.15s; }
-  .btn-history-copy:hover { border-color: var(--accent); color: var(--accent2); }
-  .history-clear-row { display: flex; justify-content: flex-end; margin-bottom: 4px; }
-  .btn-clear-all { background: none; border: 1px solid var(--border); border-radius: 6px; color: var(--muted); font-size: 11px; font-family: 'Inter', sans-serif; font-weight: 600; padding: 5px 10px; cursor: pointer; transition: all 0.15s; }
-  .btn-clear-all:hover { border-color: var(--error); color: var(--error); }
-  .history-count { font-size: 11px; color: var(--muted); }
+  @media (prefers-reduced-motion:reduce){
+    *{transition:none !important;animation:none !important;}
+  }
+
+  @media (max-width:560px){
+    header{padding:16px 18px;}
+    .hero{padding:44px 18px 28px;}
+    .hero h1{font-size:32px;}
+    .gallery-wrap{padding:8px 18px 60px;}
+  }
 </style>
 </head>
 <body>
 
-<!-- Hamburger -->
-<button class="hamburger" id="hamburger" onclick="toggleSidebar()" aria-label="Menu">
-  <span></span><span></span><span></span>
-</button>
-
-<!-- Overlay -->
-<div class="overlay" id="overlay" onclick="closeSidebar()"></div>
-
-<!-- Sidebar -->
-<div class="sidebar" id="sidebar">
-  <div class="sidebar-title">Menu</div>
-  <button class="nav-item active" id="nav-deploy" onclick="switchTab('deploy'); closeSidebar()">
-    <span class="nav-icon">🚀</span> Deploy
-  </button>
-  <button class="nav-item" id="nav-update" onclick="switchTab('update'); closeSidebar()">
-    <span class="nav-icon">🔄</span> Update
-  </button>
-  <button class="nav-item" id="nav-history" onclick="switchTab('history'); closeSidebar()">
-    <span class="nav-icon">📋</span> History <span id="sidebar-history-count" style="margin-left:auto;background:rgba(88,166,255,0.15);color:var(--accent2);font-size:10px;font-weight:700;padding:1px 6px;border-radius:10px;display:none"></span>
-  </button>
-  <hr class="sidebar-sep">
-  <div style="font-size:11px;color:var(--muted);padding:0 8px;line-height:1.6;">
-    Deploy: buat repo baru + aktifkan Pages.<br>
-    Update: perbarui file di repo yang sudah ada.<br>
-    History: riwayat deploy &amp; update kamu.
-  </div>
-</div>
-
-<!-- Main -->
 <header>
-  <div class="logo">
-    <div class="logo-icon">🐙</div>
-    <span class="logo-text">GitHub Pages Deploy</span>
-  </div>
-  <p id="headerDesc">Deploy file HTML ke GitHub Pages — gratis, tanpa credits!</p>
+  <a href="#/" class="logo" onclick="navigate('home')">Vexora<span>Kraftly</span></a>
+  <div class="header-actions" id="headerActions"></div>
 </header>
 
-<div class="card">
+<main id="app"></main>
 
-  <!-- ══ DEPLOY PANEL ══ -->
-  <div class="panel active" id="panel-deploy">
-    <div class="field">
-      <label>GitHub Token</label>
-      <div class="token-wrap">
-        <input type="password" id="d-token" placeholder="ghp_xxxxxxxxxxxxxxxxxxxx" autocomplete="off">
-        <button class="toggle-eye" onclick="toggleEye('d-token')">👁</button>
-      </div>
-      <span class="hint">Buat di <a href="https://github.com/settings/tokens/new" target="_blank">GitHub → Settings → Developer settings → Personal access tokens → Tokens (classic)</a> — centang permission: <strong>repo</strong></span>
-    </div>
-    <div class="field">
-      <label>Nama Repository</label>
-      <input type="text" id="d-repoName" placeholder="nama-repo-kamu" oninput="sanitizeName(this)">
-      <span class="hint">Nama repo baru yang akan dibuat otomatis.</span>
-    </div>
-    <div class="info-box">
-      🌐 Setelah deploy, site kamu live di:<br>
-      <span>https://username.github.io/nama-repo</span><br>
-      Aktif dalam <span>1–3 menit</span> setelah deploy.
-    </div>
-    <hr>
-    <div class="field">
-      <label>File HTML</label>
-      <div id="d-uploadArea" class="upload-area">
-        <input type="file" id="d-htmlFile" accept=".html,.htm" onchange="onFileSelected(this,'d')">
-        <div class="upload-icon">📄</div>
-        <div class="upload-label">Klik atau seret file HTML ke sini</div>
-        <div class="upload-hint">File akan di-deploy sebagai index.html</div>
-      </div>
-      <div id="d-fileInfo" style="display:none" class="file-selected">
-        <span>📄</span>
-        <span class="fname" id="d-fileName"></span>
-        <button class="file-clear" onclick="clearFile('d')">✕</button>
-      </div>
-    </div>
-    <div id="d-statusLoading" class="status loading" style="display:none">
-      <div class="spinner"></div>
-      <span id="d-loadingMsg">Memproses...</span>
-    </div>
-    <div id="d-statusSuccess" class="status success" style="display:none">
-      <strong>✅ Deploy berhasil!</strong>
-      <div class="url-result">🌐 <a id="d-deployUrl" href="#" target="_blank"></a></div>
-      <div class="url-actions">
-        <button class="btn-copy" onclick="copyUrl('d-deployUrl')">📋 Copy URL</button>
-        <a class="btn-open" id="d-openUrl" href="#" target="_blank">🌐 Buka Site</a>
-      </div>
-      <div style="margin-top:8px;font-size:12px;color:#56d364;">Tunggu 1–3 menit agar site aktif, lalu buka URL-nya.</div>
-    </div>
-    <div id="d-statusError" class="status error" style="display:none">
-      <strong>❌ Deploy gagal</strong>
-      <div id="d-errorMsg" style="margin-top:6px;font-size:12px;opacity:0.85;"></div>
-    </div>
-    <button class="btn-deploy" id="d-deployBtn" onclick="doDeploy()">🚀 Deploy Sekarang</button>
-  </div>
+<footer>Vexora Kraftly — kumpulan prompt AI, siap pakai.</footer>
 
-  <!-- ══ UPDATE PANEL ══ -->
-  <div class="panel" id="panel-update">
-    <div class="field">
-      <label>GitHub Token</label>
-      <div class="repo-load-row">
-        <div class="token-wrap" style="flex:1">
-          <input type="password" id="u-token" placeholder="ghp_xxxxxxxxxxxxxxxxxxxx" autocomplete="off">
-          <button class="toggle-eye" onclick="toggleEye('u-token')">👁</button>
-        </div>
-        <button class="btn-load" id="u-loadBtn" onclick="loadRepos()">Muat Repo</button>
-      </div>
-      <span class="hint">Token yang sama dipakai untuk mengambil daftar repo Pages kamu.</span>
+<!-- Modal detail -->
+<div class="modal-backdrop" id="modalBackdrop" onclick="if(event.target===this) closeModal()">
+  <div class="modal">
+    <button class="modal-close" onclick="closeModal()">✕</button>
+    <img id="modalImg" src="" alt="Preview prompt" />
+    <div class="modal-body">
+      <div class="prompt-text" id="modalPrompt"></div>
+      <button class="btn btn-primary btn-block" onclick="copyModalPrompt()">Salin Prompt</button>
     </div>
-
-    <!-- Repo list -->
-    <div class="repo-list-wrap" id="u-repoSection" style="display:none">
-      <div class="repo-list-label">Pilih Repository</div>
-      <div class="repo-list" id="u-repoList"></div>
-    </div>
-
-    <!-- File upload (shown after repo selected) -->
-    <div id="u-fileSection" style="display:none">
-      <hr style="margin-bottom:22px">
-      <div class="field">
-        <label>File HTML Baru</label>
-        <div id="u-uploadArea" class="upload-area">
-          <input type="file" id="u-htmlFile" accept=".html,.htm" onchange="onFileSelected(this,'u')">
-          <div class="upload-icon">📄</div>
-          <div class="upload-label">Klik atau seret file HTML ke sini</div>
-          <div class="upload-hint">Akan menggantikan index.html yang ada — domain tetap sama</div>
-        </div>
-        <div id="u-fileInfo" style="display:none" class="file-selected">
-          <span>📄</span>
-          <span class="fname" id="u-fileName"></span>
-          <button class="file-clear" onclick="clearFile('u')">✕</button>
-        </div>
-      </div>
-    </div>
-
-    <div id="u-statusLoading" class="status loading" style="display:none">
-      <div class="spinner"></div>
-      <span id="u-loadingMsg">Memproses...</span>
-    </div>
-    <div id="u-statusSuccess" class="status success" style="display:none">
-      <strong>✅ Update berhasil!</strong>
-      <div class="url-result">🌐 <a id="u-deployUrl" href="#" target="_blank"></a></div>
-      <div class="url-actions">
-        <button class="btn-copy" onclick="copyUrl('u-deployUrl')">📋 Copy URL</button>
-        <a class="btn-open" id="u-openUrl" href="#" target="_blank">🌐 Buka Site</a>
-      </div>
-      <div style="margin-top:8px;font-size:12px;color:#56d364;">Perubahan aktif dalam 1–2 menit.</div>
-    </div>
-    <div id="u-statusError" class="status error" style="display:none">
-      <strong>❌ Update gagal</strong>
-      <div id="u-errorMsg" style="margin-top:6px;font-size:12px;opacity:0.85;"></div>
-    </div>
-
-    <button class="btn-update" id="u-updateBtn" onclick="doUpdate()" style="display:none">🔄 Update Sekarang</button>
-  </div>
-
-  <!-- ══ HISTORY PANEL ══ -->
-  <div class="panel" id="panel-history">
-    <div id="history-content"></div>
   </div>
 </div>
 
-<script>
-  // ── State ──
-  let selectedFile = { d: null, u: null };
-  let selectedRepo = null; // { name, owner, pagesUrl }
-  let uUsername = null;
+<div class="toast" id="toast">Prompt disalin</div>
 
-  // Init
-  updateHistoryBadge();
+<script type="module">
+import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
+import {
+  getAuth, GoogleAuthProvider, signInWithPopup, signOut, onAuthStateChanged
+} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
+import {
+  getFirestore, collection, addDoc, getDocs, query, orderBy, serverTimestamp
+} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 
-  // ── Sidebar ──
-  function toggleSidebar() {
-    const s = document.getElementById('sidebar');
-    const h = document.getElementById('hamburger');
-    const o = document.getElementById('overlay');
-    const isOpen = s.classList.contains('open');
-    if (isOpen) { s.classList.remove('open'); h.classList.remove('open'); o.classList.remove('show'); }
-    else { s.classList.add('open'); h.classList.add('open'); o.classList.add('show'); }
-  }
-  function closeSidebar() {
-    document.getElementById('sidebar').classList.remove('open');
-    document.getElementById('hamburger').classList.remove('open');
-    document.getElementById('overlay').classList.remove('show');
-  }
+const firebaseConfig = {
+  apiKey: "AIzaSyCVNgaVsRulynYIgpV68HatD5g7E9tbyf8",
+  authDomain: "vexora-kraftly.firebaseapp.com",
+  projectId: "vexora-kraftly",
+  messagingSenderId: "1055810233906",
+  appId: "1:1055810233906:web:2471da2fe59a4cf9427e2b"
+};
 
-  // ── Tab switch ──
-  function switchTab(tab) {
-    ['deploy','update','history'].forEach(t => {
-      document.getElementById('panel-'+t).classList.toggle('active', t===tab);
-      document.getElementById('nav-'+t).classList.toggle('active', t===tab);
-    });
-    const descs = { deploy: 'Deploy file HTML ke GitHub Pages — gratis, tanpa credits!', update: 'Update file di repo GitHub Pages yang sudah ada.', history: 'Riwayat deploy & update yang pernah kamu lakukan.' };
-    document.getElementById('headerDesc').textContent = descs[tab];
-    if (tab === 'history') renderHistory();
-  }
+const app = initializeApp(firebaseConfig);
+const auth = getAuth(app);
+const db = getFirestore(app);
+const provider = new GoogleAuthProvider();
 
-  // ── Helpers ──
-  function toggleEye(id) { const i = document.getElementById(id); i.type = i.type==='password'?'text':'password'; }
-  function sanitizeName(el) { el.value = el.value.toLowerCase().replace(/[^a-z0-9-]/g,'-').replace(/--+/g,'-'); }
+const ADMIN_UID = "eXLklj6fs7a5HJAZbNCeU7UHxpK2";
 
-  function onFileSelected(input, prefix) {
-    if (!input.files[0]) return;
-    selectedFile[prefix] = input.files[0];
-    document.getElementById(prefix+'-uploadArea').style.display = 'none';
-    document.getElementById(prefix+'-fileInfo').style.display = 'flex';
-    document.getElementById(prefix+'-fileName').textContent = selectedFile[prefix].name;
-  }
-  function clearFile(prefix) {
-    selectedFile[prefix] = null;
-    document.getElementById(prefix+'-htmlFile').value = '';
-    document.getElementById(prefix+'-uploadArea').style.display = 'block';
-    document.getElementById(prefix+'-fileInfo').style.display = 'none';
-  }
+let currentUser = null;
+let currentRoute = "home";
+let promptsCache = [];
+let groqApiKey = ""; // session-only, hilang saat refresh
+let generatedPrompt = "";
+let uploadedFile = null;
+let uploadedPreviewUrl = "";
 
-  function showStatus(prefix, type) {
-    document.getElementById(prefix+'-statusLoading').style.display = type==='loading'?'flex':'none';
-    document.getElementById(prefix+'-statusSuccess').style.display = type==='success'?'block':'none';
-    document.getElementById(prefix+'-statusError').style.display = type==='error'?'block':'none';
-  }
-  function hideStatus(prefix) {
-    ['statusLoading','statusSuccess','statusError'].forEach(s => document.getElementById(prefix+'-'+s).style.display='none');
-  }
-  function setMsg(prefix, msg) { document.getElementById(prefix+'-loadingMsg').textContent = msg; }
+// ---------- Router sederhana ----------
+window.navigate = function(route){
+  currentRoute = route;
+  render();
+};
 
-  function copyUrl(id) {
-    const url = document.getElementById(id).href;
-    navigator.clipboard.writeText(url).catch(()=>{});
-    const btn = event.target; btn.textContent = '✅ Copied!';
-    setTimeout(()=>{ btn.textContent = '📋 Copy URL'; }, 2000);
+// ---------- Auth ----------
+window.signIn = async function(){
+  try{
+    await signInWithPopup(auth, provider);
+  }catch(e){
+    console.error(e);
+    alert("Gagal masuk: " + e.message);
   }
+};
 
-  // ── History ──
-  function getHistory() {
-    try { return JSON.parse(localStorage.getItem('ghpages_history') || '[]'); } catch(e) { return []; }
+window.signOutUser = async function(){
+  await signOut(auth);
+  navigate("home");
+};
+
+onAuthStateChanged(auth, (user) => {
+  currentUser = user;
+  render();
+});
+
+// ---------- Firestore: load prompts ----------
+async function loadPrompts(){
+  try{
+    const q = query(collection(db, "prompts"), orderBy("createdAt", "desc"));
+    const snap = await getDocs(q);
+    promptsCache = snap.docs.map(d => ({ id: d.id, ...d.data() }));
+  }catch(e){
+    console.error("Gagal memuat prompt:", e);
+    promptsCache = [];
   }
-  function saveHistory(items) {
-    localStorage.setItem('ghpages_history', JSON.stringify(items));
-    updateHistoryBadge();
+}
+
+// ---------- Toast ----------
+let toastTimer = null;
+function showToast(msg){
+  const t = document.getElementById("toast");
+  t.textContent = msg;
+  t.classList.add("show");
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => t.classList.remove("show"), 2200);
+}
+
+// ---------- Modal ----------
+let modalPromptText = "";
+window.openModal = function(imgUrl, promptText){
+  modalPromptText = promptText;
+  document.getElementById("modalImg").src = imgUrl;
+  document.getElementById("modalPrompt").textContent = promptText;
+  document.getElementById("modalBackdrop").classList.add("open");
+};
+window.closeModal = function(){
+  document.getElementById("modalBackdrop").classList.remove("open");
+};
+window.copyModalPrompt = async function(){
+  await copyText(modalPromptText);
+};
+window.copyCard = async function(promptText, ev){
+  ev.stopPropagation();
+  await copyText(promptText);
+};
+async function copyText(text){
+  try{
+    await navigator.clipboard.writeText(text);
+    showToast("Prompt disalin ✓");
+  }catch(e){
+    showToast("Gagal menyalin");
   }
-  function addHistory(entry) {
-    const items = getHistory();
-    items.unshift({ ...entry, id: Date.now(), time: new Date().toISOString() });
-    if (items.length > 50) items.pop(); // max 50 entri
-    saveHistory(items);
-  }
-  function updateHistoryBadge() {
-    const items = getHistory();
-    const el = document.getElementById('sidebar-history-count');
-    if (items.length > 0) { el.textContent = items.length; el.style.display = 'inline'; }
-    else { el.style.display = 'none'; }
-  }
-  function formatTime(iso) {
-    const d = new Date(iso);
-    const pad = n => String(n).padStart(2,'0');
-    return `${pad(d.getDate())}/${pad(d.getMonth()+1)}/${d.getFullYear()} ${pad(d.getHours())}:${pad(d.getMinutes())}`;
-  }
-  function renderHistory() {
-    const items = getHistory();
-    const el = document.getElementById('history-content');
-    if (items.length === 0) {
-      el.innerHTML = `<div class="history-empty"><div class="history-empty-icon">📭</div><div>Belum ada history.<br>Lakukan deploy atau update dulu!</div></div>`;
-      return;
-    }
+}
+
+// ---------- Render header ----------
+function renderHeader(){
+  const el = document.getElementById("headerActions");
+  if(currentUser){
+    const isAdmin = currentUser.uid === ADMIN_UID;
     el.innerHTML = `
-      <div class="history-clear-row">
-        <span class="history-count">${items.length} riwayat</span>
-        <button class="btn-clear-all" onclick="clearAllHistory()">🗑 Hapus Semua</button>
+      ${isAdmin ? `<button class="btn btn-ghost" onclick="navigate('admin')">Admin Panel</button>` : ""}
+      <div class="user-pill">
+        <img src="${currentUser.photoURL || ''}" alt=""/>
+        <span>${escapeHtml(currentUser.displayName || currentUser.email || '')}</span>
       </div>
-      <div class="history-list" id="history-list"></div>`;
-    const list = document.getElementById('history-list');
-    items.forEach(item => {
-      const div = document.createElement('div');
-      div.className = 'history-item';
-      div.innerHTML = `
-        <div class="history-item-header">
-          <span class="history-type-badge ${item.type}">${item.type === 'deploy' ? '🚀 Deploy' : '🔄 Update'}</span>
-          <span class="history-repo">${item.repo}</span>
-          <span class="history-time">${formatTime(item.time)}</span>
+      <button class="btn btn-ghost" onclick="signOutUser()">Keluar</button>
+    `;
+  }else{
+    el.innerHTML = `<button class="btn btn-primary" onclick="signIn()">Masuk dengan Google</button>`;
+  }
+}
+
+function escapeHtml(str){
+  const d = document.createElement("div");
+  d.textContent = str;
+  return d.innerHTML;
+}
+
+// ---------- Render halaman utama ----------
+function renderHome(){
+  const galleryHtml = promptsCache.length === 0
+    ? `<div class="empty-state"><h3>Belum ada prompt</h3><p>Koleksi prompt akan tampil di sini.</p></div>`
+    : `<div class="gallery">
+        ${promptsCache.map(p => `
+          <div class="card" onclick='openModal(${JSON.stringify(p.imageUrl)}, ${JSON.stringify(p.prompt)})'>
+            <img src="${p.imageUrl}" alt="Prompt image" loading="lazy" />
+            <div class="overlay">
+              <button class="copy-btn" onclick='copyCard(${JSON.stringify(p.prompt)}, event)'>Salin Prompt</button>
+            </div>
+          </div>
+        `).join("")}
+      </div>`;
+
+  return `
+    <section class="hero">
+      <div class="eyebrow">Galeri Prompt AI</div>
+      <h1>Temukan prompt, langsung pakai.</h1>
+      <p>Jelajahi kumpulan prompt siap salin untuk kebutuhan AI image generation kamu.</p>
+    </section>
+    <section class="gallery-wrap">${galleryHtml}</section>
+  `;
+}
+
+// ---------- Render admin panel ----------
+function renderAdmin(){
+  if(!currentUser){
+    return `<div class="access-denied"><h3>Perlu masuk</h3><p>Masuk dengan Google untuk mengakses halaman ini.</p></div>`;
+  }
+  if(currentUser.uid !== ADMIN_UID){
+    return `<div class="access-denied"><h3>Akses ditolak</h3><p>Halaman ini khusus admin.</p></div>`;
+  }
+
+  return `
+    <div class="admin-wrap">
+      <h2>Admin Panel</h2>
+      <div class="sub">Kelola prompt yang tampil di Vexora Kraftly.</div>
+
+      <div class="field">
+        <label for="groqKey">API Key Groq</label>
+        <input type="password" id="groqKey" placeholder="gsk_..." value="${escapeHtml(groqApiKey)}" oninput="groqApiKey = this.value" />
+        <div class="hint">Disimpan sementara di sesi ini saja, hilang saat halaman di-refresh.</div>
+      </div>
+
+      <div class="field">
+        <label>Unggah Gambar</label>
+        <div id="uploadZone" class="upload-zone" onclick="document.getElementById('fileInput').click()">
+          <div class="icon">🖼️</div>
+          <p>Klik untuk pilih gambar</p>
         </div>
-        <a class="history-url" href="${item.url}" target="_blank">${item.url}</a>
-        ${item.file ? `<div class="history-file">📄 ${item.file}</div>` : ''}
-        <div class="history-actions">
-          <button class="btn-history-copy" onclick="copyTextToClipboard('${item.url}', this)">📋 Copy URL</button>
-          <button class="btn-history-copy" onclick="deleteHistoryItem(${item.id})">✕ Hapus</button>
-        </div>`;
-      list.appendChild(div);
-    });
-  }
-  function clearAllHistory() {
-    if (!confirm('Hapus semua history?')) return;
-    saveHistory([]);
-    renderHistory();
-  }
-  function deleteHistoryItem(id) {
-    const items = getHistory().filter(i => i.id !== id);
-    saveHistory(items);
-    renderHistory();
-  }
-  function copyTextToClipboard(text, btn) {
-    navigator.clipboard.writeText(text).catch(()=>{});
-    const orig = btn.textContent;
-    btn.textContent = '✅ Copied!';
-    setTimeout(() => { btn.textContent = orig; }, 2000);
-  }
+        <input type="file" id="fileInput" accept="image/*" style="display:none" onchange="handleFileSelect(event)" />
+        <img id="previewImg" class="preview-img" style="display:none" />
+      </div>
 
-  // ── GitHub API ──
-  async function gh(path, method, body, token) {
-    const res = await fetch('https://api.github.com'+path, {
-      method, headers: {'Authorization':'Bearer '+token,'Accept':'application/vnd.github+json','Content-Type':'application/json','X-GitHub-Api-Version':'2022-11-28'},
-      body: body ? JSON.stringify(body) : undefined
-    });
-    return { ok: res.ok, status: res.status, data: await res.json() };
-  }
+      <button class="btn btn-primary btn-block" id="generateBtn" onclick="generatePrompt()" disabled>
+        Generate Prompt
+      </button>
+      <div class="status-msg" id="generateStatus"></div>
 
-  // ── Drag & drop for both panels ──
-  ['d','u'].forEach(p => {
-    const area = document.getElementById(p+'-uploadArea');
-    if (!area) return;
-    area.addEventListener('dragover', e=>{e.preventDefault();area.classList.add('dragover');});
-    area.addEventListener('dragleave', ()=>area.classList.remove('dragover'));
-    area.addEventListener('drop', e=>{
-      e.preventDefault(); area.classList.remove('dragover');
-      const f = e.dataTransfer.files[0];
-      if (f) { selectedFile[p]=f; area.style.display='none'; document.getElementById(p+'-fileInfo').style.display='flex'; document.getElementById(p+'-fileName').textContent=f.name; }
+      <div class="field" style="margin-top:22px;" id="promptFieldWrap" style="display:none;">
+        <label for="promptEdit">Prompt (bisa diedit)</label>
+        <textarea id="promptEdit" oninput="generatedPrompt = this.value"></textarea>
+      </div>
+
+      <button class="btn btn-primary btn-block" id="uploadPageBtn" onclick="uploadToPage()" style="display:none;">
+        Upload ke Halaman Vexora Kraftly
+      </button>
+      <div class="status-msg" id="uploadStatus"></div>
+    </div>
+  `;
+}
+
+// ---------- File select ----------
+window.handleFileSelect = function(ev){
+  const file = ev.target.files[0];
+  if(!file) return;
+  uploadedFile = file;
+  uploadedPreviewUrl = URL.createObjectURL(file);
+  const img = document.getElementById("previewImg");
+  img.src = uploadedPreviewUrl;
+  img.style.display = "block";
+  document.getElementById("generateBtn").disabled = !groqApiKey.trim();
+  // re-render tombol generate tiap kali key berubah butuh listener; cek langsung di sini
+  checkGenerateEnabled();
+};
+
+function checkGenerateEnabled(){
+  const btn = document.getElementById("generateBtn");
+  if(btn) btn.disabled = !(uploadedFile && groqApiKey.trim().length > 0);
+}
+
+// pantau perubahan key supaya tombol generate aktif/nonaktif real-time
+document.addEventListener("input", (e) => {
+  if(e.target && e.target.id === "groqKey"){
+    checkGenerateEnabled();
+  }
+});
+
+// ---------- Generate prompt via Groq Vision ----------
+window.generatePrompt = async function(){
+  const statusEl = document.getElementById("generateStatus");
+  const btn = document.getElementById("generateBtn");
+  if(!uploadedFile || !groqApiKey.trim()){
+    statusEl.textContent = "Isi API key dan pilih gambar terlebih dahulu.";
+    statusEl.className = "status-msg error";
+    return;
+  }
+  btn.disabled = true;
+  btn.innerHTML = `<span class="spinner"></span>Membuat prompt...`;
+  statusEl.textContent = "";
+  statusEl.className = "status-msg";
+
+  try{
+    const base64 = await fileToBase64(uploadedFile);
+    const res = await fetch("https://api.groq.com/openai/v1/chat/completions", {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        "Authorization": `Bearer ${groqApiKey.trim()}`
+      },
+      body: JSON.stringify({
+        model: "meta-llama/llama-4-scout-17b-16e-instruct",
+        messages: [
+          {
+            role: "user",
+            content: [
+              {
+                type: "text",
+                text: "Describe this image in extreme, precise visual detail so it can be recreated 100% identically by an AI image generator: subject, pose, expression, clothing, colors, lighting, background, composition, camera angle, and style. Write it as a single flowing descriptive paragraph in English. Do not add commentary, only the descriptive prompt itself. Start the sentence with exactly: \"Make this photo become\""
+              },
+              {
+                type: "image_url",
+                image_url: { url: `data:${uploadedFile.type};base64,${base64}` }
+              }
+            ]
+          }
+        ],
+        temperature: 0.4,
+        max_tokens: 500
+      })
     });
+
+    if(!res.ok){
+      const errData = await res.json().catch(() => ({}));
+      throw new Error(errData?.error?.message || `Groq API error (${res.status})`);
+    }
+
+    const data = await res.json();
+    let text = data.choices?.[0]?.message?.content?.trim() || "";
+    if(!text.toLowerCase().startsWith("make this photo become")){
+      text = "Make this photo become " + text;
+    }
+    generatedPrompt = text;
+
+    document.getElementById("promptFieldWrap").style.display = "block";
+    document.getElementById("promptEdit").value = text;
+    document.getElementById("uploadPageBtn").style.display = "block";
+
+    statusEl.textContent = "Prompt berhasil dibuat. Kamu bisa mengeditnya sebelum upload.";
+    statusEl.className = "status-msg success";
+  }catch(e){
+    console.error(e);
+    statusEl.textContent = "Gagal membuat prompt: " + e.message;
+    statusEl.className = "status-msg error";
+  }finally{
+    btn.disabled = false;
+    btn.innerHTML = "Generate Prompt";
+  }
+};
+
+function fileToBase64(file){
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onload = () => resolve(reader.result.split(",")[1]);
+    reader.onerror = reject;
+    reader.readAsDataURL(file);
   });
+}
 
-  // ── File to Base64 (support file besar) ──
-  function fileToBase64(file) {
-    return new Promise((resolve, reject) => {
-      const reader = new FileReader();
-      reader.onload = () => {
-        // result = "data:...;base64,XXXX" — ambil bagian setelah koma
-        resolve(reader.result.split(',')[1]);
-      };
-      reader.onerror = () => reject(new Error('Gagal baca file'));
-      reader.readAsDataURL(file);
+// Resize + kompres gambar jadi data URL base64 kecil, aman buat disimpan
+// langsung di field dokumen Firestore (limit 1MB per dokumen).
+function fileToCompressedBase64(file, maxDim = 1280, quality = 0.75){
+  return new Promise((resolve, reject) => {
+    const img = new Image();
+    const reader = new FileReader();
+    reader.onload = () => { img.src = reader.result; };
+    reader.onerror = reject;
+    img.onload = () => {
+      let { width, height } = img;
+      if(width > maxDim || height > maxDim){
+        const scale = maxDim / Math.max(width, height);
+        width = Math.round(width * scale);
+        height = Math.round(height * scale);
+      }
+      const canvas = document.createElement("canvas");
+      canvas.width = width;
+      canvas.height = height;
+      const ctx = canvas.getContext("2d");
+      ctx.drawImage(img, 0, 0, width, height);
+
+      let dataUrl = canvas.toDataURL("image/jpeg", quality);
+
+      // Kalau masih kegedean (>700KB), turunin quality lagi bertahap.
+      let q = quality;
+      while(dataUrl.length > 700_000 && q > 0.3){
+        q -= 0.1;
+        dataUrl = canvas.toDataURL("image/jpeg", q);
+      }
+
+      resolve(dataUrl);
+    };
+    img.onerror = reject;
+    reader.readAsDataURL(file);
+  });
+}
+
+// ---------- Upload ke halaman ----------
+window.uploadToPage = async function(){
+  const statusEl = document.getElementById("uploadStatus");
+  const btn = document.getElementById("uploadPageBtn");
+  const finalPrompt = document.getElementById("promptEdit").value.trim();
+
+  if(!uploadedFile || !finalPrompt){
+    statusEl.textContent = "Gambar dan prompt tidak boleh kosong.";
+    statusEl.className = "status-msg error";
+    return;
+  }
+
+  btn.disabled = true;
+  btn.innerHTML = `<span class="spinner"></span>Mengunggah...`;
+  statusEl.textContent = "";
+  statusEl.className = "status-msg";
+
+  try{
+    const imageUrl = await fileToCompressedBase64(uploadedFile);
+
+    await addDoc(collection(db, "prompts"), {
+      imageUrl,
+      prompt: finalPrompt,
+      createdAt: serverTimestamp(),
+      createdBy: currentUser.uid
     });
-  }
 
-  // ── DEPLOY (Git Data API — support file hingga ~50MB) ──
-  async function doDeploy() {
-    const token = document.getElementById('d-token').value.trim();
-    const repoName = document.getElementById('d-repoName').value.trim();
-    if (!token) return alert('Masukkan GitHub Token dulu!');
-    if (!repoName) return alert('Masukkan nama repository dulu!');
-    if (!selectedFile.d) return alert('Pilih file HTML dulu!');
+    statusEl.textContent = "Berhasil diunggah ke halaman Vexora Kraftly ✓";
+    statusEl.className = "status-msg success";
 
-    const fileSizeMB = (selectedFile.d.size / 1024 / 1024).toFixed(2);
-    if (selectedFile.d.size > 50 * 1024 * 1024) return alert('File terlalu besar! Maksimal 50MB.');
+    // reset form
+    uploadedFile = null;
+    generatedPrompt = "";
+    document.getElementById("fileInput").value = "";
+    document.getElementById("previewImg").style.display = "none";
+    document.getElementById("promptFieldWrap").style.display = "none";
+    document.getElementById("uploadPageBtn").style.display = "none";
+    document.getElementById("generateBtn").disabled = true;
 
-    const btn = document.getElementById('d-deployBtn');
-    btn.disabled = true; showStatus('d','loading');
-    try {
-      setMsg('d','Membaca file ('+fileSizeMB+' MB)...');
-      const b64 = await fileToBase64(selectedFile.d);
-
-      setMsg('d','Mengecek akun GitHub...');
-      const {ok:uOk,data:uData} = await gh('/user','GET',null,token);
-      if (!uOk) throw new Error('Token tidak valid: '+(uData.message||''));
-      const username = uData.login;
-
-      setMsg('d','Membuat repository...');
-      const {ok:rOk,status:rStatus,data:rData} = await gh('/user/repos','POST',{name:repoName,private:false,auto_init:false,description:'Deployed via GitHub Pages Deploy'},token);
-      if (!rOk && rStatus!==422) throw new Error('Gagal buat repo: '+(rData.message||''));
-
-      const owner = username;
-      const repo = repoName;
-
-      // Cek apakah branch main sudah ada
-      setMsg('d','Mengecek branch...');
-      const {ok:refOk,data:refData} = await gh('/repos/'+owner+'/'+repo+'/git/refs/heads/main','GET',null,token);
-      const branchExists = refOk && refData.object;
-
-      setMsg('d','Mengupload file ('+fileSizeMB+' MB)...');
-      // Step 1: Buat blob
-      const {ok:blobOk,data:blobData} = await gh('/repos/'+owner+'/'+repo+'/git/blobs','POST',{content:b64,encoding:'base64'},token);
-      if (!blobOk) throw new Error('Gagal buat blob: '+(blobData.message||''));
-      const blobSha = blobData.sha;
-
-      setMsg('d','Menyiapkan commit...');
-      // Step 2: Buat tree
-      const treeBody = {tree:[{path:'index.html',mode:'100644',type:'blob',sha:blobSha}]};
-      if (branchExists) treeBody.base_tree = refData.object.sha; // pakai tree dari commit terakhir
-      const {ok:treeOk,data:treeData} = await gh('/repos/'+owner+'/'+repo+'/git/trees','POST',treeBody,token);
-      if (!treeOk) throw new Error('Gagal buat tree: '+(treeData.message||''));
-
-      // Step 3: Buat commit
-      const commitBody = {message:'Deploy via web app',tree:treeData.sha};
-      if (branchExists) commitBody.parents = [refData.object.sha];
-      const {ok:commitOk,data:commitData} = await gh('/repos/'+owner+'/'+repo+'/git/commits','POST',commitBody,token);
-      if (!commitOk) throw new Error('Gagal buat commit: '+(commitData.message||''));
-
-      setMsg('d','Memperbarui branch main...');
-      // Step 4: Update atau buat ref
-      let refResult;
-      if (branchExists) {
-        refResult = await gh('/repos/'+owner+'/'+repo+'/git/refs/heads/main','PATCH',{sha:commitData.sha,force:true},token);
-      } else {
-        refResult = await gh('/repos/'+owner+'/'+repo+'/git/refs','POST',{ref:'refs/heads/main',sha:commitData.sha},token);
-      }
-      if (!refResult.ok) throw new Error('Gagal update branch: '+(refResult.data.message||''));
-
-      setMsg('d','Mengaktifkan GitHub Pages...');
-      await gh('/repos/'+owner+'/'+repo+'/pages','POST',{source:{branch:'main',path:'/'}},token);
-
-      const url = 'https://'+username+'.github.io/'+repoName;
-      document.getElementById('d-deployUrl').href = url;
-      document.getElementById('d-deployUrl').textContent = url;
-      document.getElementById('d-openUrl').href = url;
-      addHistory({ type: 'deploy', repo: repoName, url, file: selectedFile.d ? selectedFile.d.name : '' });
-      showStatus('d','success');
-    } catch(err) {
-      document.getElementById('d-errorMsg').textContent = err.message;
-      showStatus('d','error');
-    }
+    await loadPrompts();
+  }catch(e){
+    console.error(e);
+    statusEl.textContent = "Gagal mengunggah: " + e.message;
+    statusEl.className = "status-msg error";
+  }finally{
     btn.disabled = false;
+    btn.innerHTML = "Upload ke Halaman Vexora Kraftly";
   }
+};
 
-  // ── LOAD REPOS (Update panel) ──
-  async function loadRepos() {
-    const token = document.getElementById('u-token').value.trim();
-    if (!token) return alert('Masukkan GitHub Token dulu!');
-    const btn = document.getElementById('u-loadBtn');
-    btn.disabled = true; btn.textContent = '⏳ Memuat...';
-    hideStatus('u');
-    document.getElementById('u-repoSection').style.display = 'none';
-    document.getElementById('u-fileSection').style.display = 'none';
-    document.getElementById('u-updateBtn').style.display = 'none';
-    selectedRepo = null;
+// ---------- Render utama ----------
+async function render(){
+  renderHeader();
+  const appEl = document.getElementById("app");
 
-    try {
-      // Get user info
-      const {ok:uOk,data:uData} = await gh('/user','GET',null,token);
-      if (!uOk) throw new Error('Token tidak valid: '+(uData.message||''));
-      uUsername = uData.login;
-
-      // Get all repos (paginate up to 3 pages = 300 repos)
-      let allRepos = [];
-      for (let page = 1; page <= 3; page++) {
-        const {ok,data} = await gh('/user/repos?per_page=100&page='+page,'GET',null,token);
-        if (!ok) break;
-        allRepos = allRepos.concat(data);
-        if (data.length < 100) break;
-      }
-
-      // Check Pages status in parallel
-      const checks = allRepos.map(async repo => {
-        const {ok,data} = await gh('/repos/'+repo.full_name+'/pages','GET',null,token);
-        if (ok && data.url) return { name: repo.name, owner: repo.owner.login, pagesUrl: data.html_url || ('https://'+repo.owner.login+'.github.io/'+repo.name) };
-        return null;
-      });
-      const results = (await Promise.all(checks)).filter(Boolean);
-
-      // Render list
-      const listEl = document.getElementById('u-repoList');
-      listEl.innerHTML = '';
-      if (results.length === 0) {
-        listEl.innerHTML = '<div class="repo-empty">Tidak ada repo dengan GitHub Pages aktif.<br>Deploy dulu pakai tab <strong>Deploy</strong>.</div>';
-      } else {
-        results.forEach(repo => {
-          const item = document.createElement('div');
-          item.className = 'repo-item';
-          item.innerHTML = `<div class="repo-check"></div><div><div class="repo-item-name">${repo.name}</div><div class="repo-item-url">${repo.pagesUrl}</div></div>`;
-          item.onclick = () => selectRepo(item, repo);
-          listEl.appendChild(item);
-        });
-      }
-      document.getElementById('u-repoSection').style.display = 'flex';
-    } catch(err) {
-      document.getElementById('u-errorMsg').textContent = err.message;
-      showStatus('u','error');
+  if(currentRoute === "admin"){
+    appEl.innerHTML = renderAdmin();
+  }else{
+    if(promptsCache.length === 0){
+      appEl.innerHTML = `<div class="empty-state"><h3>Memuat prompt...</h3></div>`;
+      await loadPrompts();
     }
-    btn.disabled = false; btn.textContent = 'Muat Repo';
+    appEl.innerHTML = renderHome();
   }
+}
 
-  function selectRepo(el, repo) {
-    document.querySelectorAll('.repo-item').forEach(i => i.classList.remove('selected'));
-    el.classList.add('selected');
-    el.querySelector('.repo-check').textContent = '✓';
-    selectedRepo = repo;
-    document.getElementById('u-fileSection').style.display = 'block';
-    document.getElementById('u-updateBtn').style.display = 'flex';
-    hideStatus('u');
-    clearFile('u');
-  }
-
-  // ── UPDATE (Git Data API — support file hingga ~50MB) ──
-  async function doUpdate() {
-    const token = document.getElementById('u-token').value.trim();
-    if (!token) return alert('Masukkan GitHub Token dulu!');
-    if (!selectedRepo) return alert('Pilih repository dulu!');
-    if (!selectedFile.u) return alert('Pilih file HTML baru dulu!');
-
-    const fileSizeMB = (selectedFile.u.size / 1024 / 1024).toFixed(2);
-    if (selectedFile.u.size > 50 * 1024 * 1024) return alert('File terlalu besar! Maksimal 50MB.');
-
-    const btn = document.getElementById('u-updateBtn');
-    btn.disabled = true; showStatus('u','loading');
-    try {
-      setMsg('u','Membaca file ('+fileSizeMB+' MB)...');
-      const b64 = await fileToBase64(selectedFile.u);
-
-      const owner = selectedRepo.owner;
-      const repo = selectedRepo.name;
-
-      setMsg('u','Mengambil info branch...');
-      const {ok:refOk,data:refData} = await gh('/repos/'+owner+'/'+repo+'/git/refs/heads/main','GET',null,token);
-      if (!refOk) throw new Error('Gagal ambil branch main: '+(refData.message||''));
-      const latestCommitSha = refData.object.sha;
-
-      setMsg('u','Mengupload file ('+fileSizeMB+' MB)...');
-      // Step 1: Buat blob
-      const {ok:blobOk,data:blobData} = await gh('/repos/'+owner+'/'+repo+'/git/blobs','POST',{content:b64,encoding:'base64'},token);
-      if (!blobOk) throw new Error('Gagal buat blob: '+(blobData.message||''));
-
-      setMsg('u','Menyiapkan commit...');
-      // Step 2: Buat tree
-      const {ok:treeOk,data:treeData} = await gh('/repos/'+owner+'/'+repo+'/git/trees','POST',{base_tree:latestCommitSha,tree:[{path:'index.html',mode:'100644',type:'blob',sha:blobData.sha}]},token);
-      if (!treeOk) throw new Error('Gagal buat tree: '+(treeData.message||''));
-
-      // Step 3: Buat commit
-      const {ok:commitOk,data:commitData} = await gh('/repos/'+owner+'/'+repo+'/git/commits','POST',{message:'Update via web app',tree:treeData.sha,parents:[latestCommitSha]},token);
-      if (!commitOk) throw new Error('Gagal buat commit: '+(commitData.message||''));
-
-      setMsg('u','Memperbarui branch main...');
-      // Step 4: Update ref
-      const {ok:patchOk,data:patchData} = await gh('/repos/'+owner+'/'+repo+'/git/refs/heads/main','PATCH',{sha:commitData.sha,force:true},token);
-      if (!patchOk) throw new Error('Gagal update branch: '+(patchData.message||''));
-
-      const url = selectedRepo.pagesUrl;
-      document.getElementById('u-deployUrl').href = url;
-      document.getElementById('u-deployUrl').textContent = url;
-      document.getElementById('u-openUrl').href = url;
-      addHistory({ type: 'update', repo: selectedRepo.name, url, file: selectedFile.u ? selectedFile.u.name : '' });
-      showStatus('u','success');
-    } catch(err) {
-      document.getElementById('u-errorMsg').textContent = err.message;
-      showStatus('u','error');
-    }
-    btn.disabled = false;
-  }
+render();
 </script>
 </body>
 </html>
