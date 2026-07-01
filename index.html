@@ -21,12 +21,20 @@
   }
   *{box-sizing:border-box;}
   html,body{margin:0;padding:0;}
+  html{
+    overflow-x:hidden;
+    width:100%;
+  }
   body{
     background:var(--bg);
     color:var(--text);
     font-family:'Inter',sans-serif;
     min-height:100vh;
+    overflow-x:hidden;
+    width:100%;
+    max-width:100vw;
   }
+  img{max-width:100%;height:auto;}
   h1,h2,h3,.display{
     font-family:'Space Grotesk',sans-serif;
   }
@@ -406,7 +414,7 @@ const ADMIN_UID = "eXLklj6fs7a5HJAZbNCeU7UHxpK2";
 let currentUser = null;
 let currentRoute = "home";
 let promptsCache = [];
-let groqApiKey = ""; // session-only, hilang saat refresh
+let groqApiKey = localStorage.getItem("vexKraf_groqKey") || "";
 let generatedPrompt = "";
 let uploadedFile = null;
 let uploadedPreviewUrl = "";
@@ -433,7 +441,13 @@ window.signOutUser = async function(){
 };
 
 onAuthStateChanged(auth, (user) => {
+  const wasAlreadyThisUser = currentUser && user && currentUser.uid === user.uid;
   currentUser = user;
+  // Jangan render ulang paksa kalau user sama & sedang di admin panel dengan gambar
+  // yang sudah dipilih — supaya state upload/preview tidak hilang saat token refresh.
+  if(wasAlreadyThisUser && currentRoute === "admin" && uploadedFile){
+    return;
+  }
   render();
 });
 
@@ -551,8 +565,8 @@ function renderAdmin(){
 
       <div class="field">
         <label for="groqKey">API Key Groq</label>
-        <input type="password" id="groqKey" placeholder="gsk_..." value="${escapeHtml(groqApiKey)}" oninput="groqApiKey = this.value" />
-        <div class="hint">Disimpan sementara di sesi ini saja, hilang saat halaman di-refresh.</div>
+        <input type="password" id="groqKey" placeholder="gsk_..." value="${escapeHtml(groqApiKey)}" />
+        <div class="hint">Key disimpan di browser ini (localStorage), tidak hilang saat refresh.</div>
       </div>
 
       <div class="field">
@@ -562,10 +576,10 @@ function renderAdmin(){
           <p>Klik untuk pilih gambar</p>
         </div>
         <input type="file" id="fileInput" accept="image/*" style="display:none" onchange="handleFileSelect(event)" />
-        <img id="previewImg" class="preview-img" style="display:none" />
+        <img id="previewImg" class="preview-img" style="display:${uploadedFile ? 'block' : 'none'}" src="${uploadedPreviewUrl || ''}" />
       </div>
 
-      <button class="btn btn-primary btn-block" id="generateBtn" onclick="generatePrompt()" disabled>
+      <button class="btn btn-primary btn-block" id="generateBtn" onclick="generatePrompt()" ${(uploadedFile && groqApiKey && groqApiKey.trim()) ? "" : "disabled"}>
         Generate Prompt
       </button>
       <div class="status-msg" id="generateStatus"></div>
@@ -590,21 +604,28 @@ window.handleFileSelect = function(ev){
   uploadedFile = file;
   uploadedPreviewUrl = URL.createObjectURL(file);
   const img = document.getElementById("previewImg");
-  img.src = uploadedPreviewUrl;
-  img.style.display = "block";
-  document.getElementById("generateBtn").disabled = !groqApiKey.trim();
-  // re-render tombol generate tiap kali key berubah butuh listener; cek langsung di sini
+  if(img){
+    img.src = uploadedPreviewUrl;
+    img.style.display = "block";
+  }
   checkGenerateEnabled();
 };
 
 function checkGenerateEnabled(){
   const btn = document.getElementById("generateBtn");
-  if(btn) btn.disabled = !(uploadedFile && groqApiKey.trim().length > 0);
+  const keyInput = document.getElementById("groqKey");
+  // sinkronkan groqApiKey dari input, jaga-jaga kalau variabel closure belum ke-update
+  if(keyInput) groqApiKey = keyInput.value;
+  const hasKey = !!(groqApiKey && groqApiKey.trim().length > 0);
+  const hasFile = !!uploadedFile;
+  if(btn) btn.disabled = !(hasFile && hasKey);
 }
 
 // pantau perubahan key supaya tombol generate aktif/nonaktif real-time
 document.addEventListener("input", (e) => {
   if(e.target && e.target.id === "groqKey"){
+    groqApiKey = e.target.value;
+    localStorage.setItem("vexKraf_groqKey", groqApiKey);
     checkGenerateEnabled();
   }
 });
@@ -639,7 +660,21 @@ window.generatePrompt = async function(){
             content: [
               {
                 type: "text",
-                text: "Describe this image in extreme, precise visual detail so it can be recreated 100% identically by an AI image generator: subject, pose, expression, clothing, colors, lighting, background, composition, camera angle, and style. Write it as a single flowing descriptive paragraph in English. Do not add commentary, only the descriptive prompt itself. Start the sentence with exactly: \"Make this photo become\""
+                text: `You are an expert prompt engineer for AI image generators (ChatGPT/DALL-E, Gemini, Midjourney). Analyze this image with extreme precision and write ONE single flowing descriptive paragraph in English that would let an AI recreate this image as identically as possible.
+
+Cover ALL of the following in your description, woven naturally into the paragraph (do not use headers or bullet points, just flowing prose):
+- Subject: exact number of people/objects, gender, approximate age, ethnicity/skin tone, body type, exact pose and body angle, head tilt, hand/arm position
+- Face & expression: precise facial expression, eye state (open/closed/winking), gaze direction, mouth expression, eyebrow position
+- Hair: exact color, length, texture, style, how it falls, any flyaway strands, accessories in hair
+- Clothing: every visible garment, exact color, fabric texture, fit, pattern, any jewelry or accessories worn, how clothing drapes
+- Skin & makeup: visible skin tone, texture, any makeup details, blemishes or distinguishing marks
+- Lighting: direction, color temperature (warm/cool), intensity, shadows, highlights, any light sources visible (lamp, window, ring light)
+- Background: every visible background element, wall color/texture, furniture, decorations, depth of field/blur level
+- Composition & camera: camera angle (eye-level, low, high, selfie angle), framing (close-up, medium, full body), aspect ratio feel, focal length impression
+- Color palette: dominant and accent colors throughout the whole image
+- Photo style/quality: whether it looks like a phone selfie, professional photo, candid shot, its grain/sharpness level, color grading mood
+
+Write it as ONE cohesive paragraph, extremely detailed and specific (not generic), as if instructing someone who has never seen the image to recreate it pixel-perfect. Do not add any commentary, explanation, or notes outside the paragraph. Start the paragraph with exactly: "Make this photo become"`
               },
               {
                 type: "image_url",
@@ -648,8 +683,8 @@ window.generatePrompt = async function(){
             ]
           }
         ],
-        temperature: 0.4,
-        max_tokens: 500
+        temperature: 0.3,
+        max_tokens: 1200
       })
     });
 
@@ -784,6 +819,7 @@ async function render(){
 
   if(currentRoute === "admin"){
     appEl.innerHTML = renderAdmin();
+    checkGenerateEnabled();
   }else{
     if(promptsCache.length === 0){
       appEl.innerHTML = `<div class="empty-state"><h3>Memuat prompt...</h3></div>`;
